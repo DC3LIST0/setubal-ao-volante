@@ -3,7 +3,7 @@
 // Os estouros caem sempre no instante em que um cilindro abre o escape, por isso soam colados ao motor e abrandam com ele.
 const R=Math.random,cl=(x,a,b)=>x<a?a:x>b?b:x,pk=a=>a[Math.floor(R()*a.length)],ex=m=>-Math.log(1-R()*.999)*m,ga=()=>Math.sqrt(-2*Math.log(1-R()*.999))*Math.cos(6.2831853*R()),lg=(m,s)=>m*Math.exp(ga()*s)
 // b banco, f afinacao, d densidade, l cadencia, v forca
-const CAR={seco:{b:'seco',f:1,d:1,l:1,v:1},agudo:{b:'agudo',f:1,d:1.25,l:.82,v:.9},grosso:{b:'grosso',f:1,d:.7,l:1.35,v:1.1},normal:{b:'seco',f:.92,d:.6,l:1.1,v:.6}}
+const CAR={seco:{b:'seco',f:1,d:1,l:1,v:1},agudo:{b:'agudo',f:1,d:1.25,l:.82,v:.9},grosso:{b:'grosso',f:1,d:.7,l:1.35,v:1.1},gti:{b:'seco',f:.84,d:.7,l:1.1,v:.88,dsg:.72},normal:{b:'seco',f:.92,d:.6,l:1.1,v:.6}}
 const mig=(o,t,v)=>o.push([t,'m',lg(v,.55)])
 // chuva de estalidos que vai rareando
 const chuva=(o,t,n,tau,v)=>{for(let i=0;i<n;i++)mig(o,t+ex(tau),v)}
@@ -32,7 +32,7 @@ export class Pops{
     this.calor=cl(this.calor+(l>.7?dt*(.20+.55*rel*rel):-dt*.16),0,1);this.pico=l>.8?1:Math.max(0,this.pico-dt*2.6)
     if(l>.45&&this.pend>0&&!o.shift){this.pend=0;return'cala'}
     let f=null,p=0;const desc=cl((this.desde-1.2)/3.5,.04,1)
-    if(o.gs>0){if(rel>.72&&l>.05||this.pico>.6&&rel>.66){f='sobe';p=.24*cl((this.calor-.3)*2,0,1)*cl(this.desde/1.4,0,1)}}
+    if(o.gs>0){if(rel>.72&&l>.05||this.pico>.6&&rel>.66){f='sobe';p=(this.c.dsg||.24)*cl((this.calor-(this.c.dsg?.08:.3))*2,0,1)*cl(this.desde/(this.c.dsg?.7:1.4),0,1)}}
     else if(o.gs<0&&l<.3){if(rel>.50){f='desce';p=.20*cl(this.calor*1.6,0,1)*cl(this.desde/1.8,.05,1)}}
     else if(!o.shift&&this.lp>=.35&&l<.35&&this.pico>.35){f=rel>.74?'alta':rel>.50?'media':rel>.32?'baixa':null;p=(PR[f]||0)*cl((this.calor-.2)*2.4,0,1)*desc}
     if(!o.shift)this.lp=l

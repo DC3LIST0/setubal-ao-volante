@@ -4,7 +4,7 @@ import {Track,joint} from './net.js'
 import * as BGU from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 const cl=(x,a,b)=>x<a?a:x>b?b:x,R=Math.random,pick=a=>a[Math.floor(R()*a.length)]
 export const COLS=[0xf2f2ef,0xf2f2ef,0xc9ccce,0x9a9fa3,0x55595d,0x17181a,0x17181a,0x1d3f66,0x27557f,0x9c1c1a,0xb3201c,0x3c5a44,0xb58a3c,0x7d8f99,0x6a2430]
-const CB=['compacto','compacto','compacto','berlina','berlina','suv','suv','carrinha','classico','compacto','berlina'];const CIV=[...CB,'desportivo',...CB,'g63',...CB,'gt3rs',...CB,'desportivo',...CB,'f458']
+const CB=['compacto','compacto','compacto','berlina','berlina','suv','suv','carrinha','classico','compacto','berlina'];const CIV=[...CB,'desportivo',...CB,'g63',...CB,'gt3rs',...CB,'desportivo',...CB,'f458',...CB,'golf']
 const keyOf=s=>CIV[Math.floor(Math.abs(s*7.31+.5))%CIV.length]
 const m4=new THREE.Matrix4,eu=new THREE.Euler(0,0,0,'YXZ'),qt=new THREE.Quaternion,ps=new THREE.Vector3,one=new THREE.Vector3(1,1,1),cT=new THREE.Color
 class CarPool{constructor(scene,max,key,mats){const S=CARS[key];this.S=S;this.max=max;const mk=(g,m,n,o={})=>{const h=new THREE.BufferGeometry;for(const k in g.attributes)h.setAttribute(k,g.attributes[k]);if(g.index)h.setIndex(g.index);if(o.li){this[o.li]=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);this[o.li].setUsage(THREE.DynamicDrawUsage);h.setAttribute('aLi',this[o.li])}const im=new THREE.InstancedMesh(h,m,n);if(o.col)im.setColorAt(0,new THREE.Color(1,1,1));im.castShadow=!o.ns;im.receiveShadow=true;im.frustumCulled=false;im.count=0;if(o.ord)im.renderOrder=o.ord;scene.add(im);return im}
@@ -20,7 +20,7 @@ class CarPool{constructor(scene,max,key,mats){const S=CARS[key];this.S=S;this.ma
 let uid=1
 export class Traffic{
   constructor(scene,W,net,people,q){this.W=W;this.net=net;this.pp=people;this.q=q;this.scene=scene;this.list=[];this.peds=[];this.locks=new Map;this.taken=new Set;this.near=[];this.on=true;this.pedOn=true;this.pk=[];this.zone=null;const mats={p:pbrVertexMaterial(true,true),v:pbrVertexMaterial(false),g:fin(new THREE.MeshStandardMaterial({color:0x0a1216,roughness:.03,transparent:true,opacity:.42,depthWrite:false}),null,'vidro')};this.mats=mats;this.mv=mats.v
-    this.pools={};for(const k in CARS)this.pools[k]=new CarPool(scene,k==='autocarro'?10:k==='taxi'?20:CARS[k].spec.p>400?30:160,k,mats)
+    this.pools={};for(const k in CARS)this.pools[k]=new CarPool(scene,k==='autocarro'?10:CARS[k].emerg?4:k==='taxi'?20:CARS[k].spec.p>400?30:160,k,mats)
     this.light=new THREE.InstancedMesh(new THREE.SphereGeometry(.105,10,8),fin(new THREE.MeshBasicMaterial({color:0xffffff}),null,'luzsem'),240);this.light.frustumCulled=false;this.light.count=0;this.light.setColorAt(0,new THREE.Color(1,1,1));scene.add(this.light)
     this.sig=new Map;this.busL=W.meta.bus;this.busT=0;this.t=0
     W.onRefill=(p,add)=>this.parked(p,add)}
@@ -46,6 +46,8 @@ export class Traffic{
       for(const o of this.list)if(o!==c&&!o.gone){if(c.stuck>5&&o.stuck>5&&o.id>c.id)continue;chk(o,1.75)}for(const o of obs)if(o.x!==undefined&&!(c.ride&&o===pl))chk(o,(o.R||.4)+1.15);for(const o of pc)chk(o,1.5);
       while(c.jn.length&&c.s-hl>c.jn[0].s1+3)c.jn.shift();c.ind=0;const j=c.jn.find(j=>j.s1>c.s);if(j&&j.s0-c.s<26+c.v){c.ind=j.ind;const d=j.s0-c.s-hl-.6;if(d>-1&&c.s+hl<j.s0+1.5){let stop=false;if(this.sigOf(j.n)){const g=this.green(j.n,j.dx,j.dz);stop=g===0||(g===1&&d>c.v*c.v/9)}if(!stop&&d<14+c.v*.8)stop=!this.free(c,j)&&c.wait<9;if(stop){gap=Math.min(gap,Math.max(0,d)+.9);if(c.v<.5)c.wait+=dt}}else c.wait=0}
       if(c.bus)gap=Math.min(gap,this.busStop(c,dt));
+      // marcha de emergencia atras: encosta a direita, se houver espaco, e abranda ate passar
+      if(pl.sir&&!c.ride&&D<85){const ps=Math.sin(pl.a),pc=Math.cos(pl.a),f=(c.x-px)*ps+(c.z-pz)*pc,l=Math.abs(-(c.x-px)*pc+(c.z-pz)*ps),sn=Math.sin(c.a),cs=Math.cos(c.a),mm=sn*ps+cs*pc;if(f>-5&&l<6+f*.12&&Math.abs(mm)>.6){c.cd=(c.cd||0)-dt;if(c.cd<=0){c.cd=.35;c.co=0;for(const o of[1.25,.8,.4]){const lv=W.push({x:c.x-c.kx-cs*o-cs*.2,z:c.z-c.kz+sn*o+sn*.2,y:c.y+.3},c.R*.95,{noProps:1});if(!lv){c.co=o;break}}}const q=1-Math.exp(-dt*2.2);c.kx+=(-cs*c.co-c.kx)*q;c.kz+=(sn*c.co-c.kz)*q;v=Math.min(v,f<26?(j&&j.s0<c.s+hl?4:.9):4.5)}}
       v=Math.min(v,gap<1e8?Math.sqrt(Math.max(0,gap-1.4)*2*3.0):99);if(gap<1.5)v=0;const ac=v>c.v?cl((v-c.v)*1.4,0,c.bus?1.3:2.5):cl((v-c.v)*3.5,-8,0);c.brk=ac<-.6||c.v<.2&&gap<9?1:0;c.v=Math.max(0,c.v+ac*dt);if(c.kv>0){c.kv-=dt;c.v=Math.min(c.v,1)}c.stuck=c.v<.3?(c.stuck||0)+dt:0;if(c.stuck>4&&!c.hk&&D<40&&R()<dt*.15){c.hk=1;this.onHonk&&this.onHonk(c)}if(c.v>2)c.hk=0;if(c.stuck>45&&!c.ride&&D>70)c.gone=1;c.s+=c.v*dt;c.spin+=c.v/c.S.r*dt;if(c.s>c.tr.L-1){c.s=c.tr.L-1;c.dead=1;c.v=0}this.pos(c,dt)}
     this.list=this.list.filter(c=>!c.gone)
     this.near=this.list.filter(c=>Math.abs(c.x-px)<60&&Math.abs(c.z-pz)<60);for(const c of this.near)c.onHit=c.onHit||((v,nx,nz)=>{const f=Math.min(1,v*.12);c.kx-=nx*f*.9;c.kz-=nz*f*.9;c.v*=.4;c.kv=2.2;c.hz=6;if(v>2)this.onHonk&&this.onHonk(c)});this.people(dt,pl,cam);this.semL(px,pz)}

@@ -19,7 +19,7 @@ C.fog_pars_fragment=`#ifdef USE_FOG
  uniform float fogNear;uniform float fogFar;
  #endif
  #ifdef VOLFOG
- uniform vec3 uSunDir;uniform vec3 uSunCol;uniform float uFogH;uniform vec4 uLamp[20];uniform vec4 uHP[6];uniform vec3 uHD[6];uniform float uNight;uniform vec4 uFogM;uniform sampler2D uFogN;uniform float uFogT;
+ uniform vec3 uSunDir;uniform vec3 uSunCol;uniform float uFogH;uniform vec4 uLamp[20];uniform vec4 uHP[6];uniform vec3 uHD[6];uniform float uNight;uniform vec4 uFogM;uniform sampler2D uFogN;uniform float uFogT;uniform vec4 uBz;
  // bancos de neblina: densidade junto ao chao, integrada ao longo do raio e rasgada por ruido em movimento
  float nebl(vec3 o,vec3 d,float ds){float k=uFogM.z,b=d.y*k,e=exp(-max(o.y,0.)*k);float ex=clamp(-b*ds,-40.,8.);float in1=abs(b)>1e-4?e*(1.-exp(ex))/b:e*ds;
   float s1=min(ds*.35,60.),s2=min(ds*.75,260.);vec2 w=vec2(uFogT*.9,uFogT*.35);float n=texture2D(uFogN,(o.xz+d.xz*s1+w)*.0062).r*.6+texture2D(uFogN,(o.xz+d.xz*s2+w*1.7)*.0021).g*.6;
@@ -39,11 +39,13 @@ C.fog_fragment=`#ifdef USE_FOG
 #endif`
 export const NL=20,NH=6
 U.uLamp={value:Array.from({length:NL},()=>new THREE.Vector4(0,-999,0,0))};U.uHP={value:Array.from({length:NH},()=>new THREE.Vector4(0,-999,0,0))};U.uHD={value:Array.from({length:NH},()=>new THREE.Vector3(0,0,1))}
+U.uBz={value:new THREE.Vector4(0,-999,0,0)}
 const LAMPS=`
 #if defined(VOLFOG) && defined(STANDARD)
  {vec3 Nw=inverseTransformDirection(normal,viewMatrix);vec3 Vw=normalize(cameraPosition-vFogW);float rg=max(material.roughness,.09);float ex=2./(rg*rg*rg*rg)+1.;vec3 dc=material.diffuseColor;
  if(uNight>.02){for(int i=0;i<${NL};i++){vec4 l=uLamp[i];if(l.w<=0.)continue;vec3 d=l.xyz-vFogW;float q=dot(d,d);if(q>1300.)continue;float r=sqrt(q);d/=r;float at=l.w*uNight/(4.+q)*smoothstep(1300.,500.,q)*smoothstep(-.15,.35,d.y);float nl=max(dot(Nw,d),0.);vec3 lc=vec3(1.,.66,.34);vec3 h=normalize(d+Vw);reflectedLight.directDiffuse+=dc*lc*at*nl;reflectedLight.directSpecular+=lc*at*nl*min(ex,900.)*.012*pow(max(dot(Nw,h),0.),min(ex,900.));}}
  for(int i=0;i<${NH};i++){vec4 l=uHP[i];if(l.w<=0.)continue;vec3 d=l.xyz-vFogW;float q=dot(d,d);if(q>4900.)continue;float r=sqrt(q);d/=r;float c=dot(-d,uHD[i]);if(c<.62)continue;float at=l.w*(smoothstep(.62,.97,c)*.45+smoothstep(.95,.995,c))/(11.+q*.32)*smoothstep(4900.,1500.,q);float nl=max(dot(Nw,d),0.)*.8+.03;vec3 lc=vec3(1.,.95,.84);vec3 h=normalize(d+Vw);reflectedLight.directDiffuse+=dc*lc*at*nl;reflectedLight.directSpecular+=lc*at*nl*min(ex,900.)*.008*pow(max(dot(Nw,h),0.),min(ex,900.));}
+ if(uBz.w>0.){vec3 d=uBz.xyz-vFogW;float q=dot(d,d);if(q<2500.){float r=sqrt(q);d/=r;float at=uBz.w/(5.+q*.55)*smoothstep(2500.,400.,q);float nl=max(dot(Nw,d),0.)*.85+.06;vec3 lc=vec3(.05,.20,1.);vec3 h=normalize(d+Vw);reflectedLight.directDiffuse+=(dc*.9+.03)*lc*at*nl;reflectedLight.directSpecular+=lc*at*nl*min(ex,900.)*.010*pow(max(dot(Nw,h),0.),min(ex,900.));}}
  }
 #endif
 `
@@ -51,7 +53,7 @@ C.lights_fragment_end+=LAMPS
 let csm=null,keyN=0;export const setCSM=c=>{csm=c}
 export const allMats=[]
 export function fin(mat,hook,key){mat.defines=mat.defines||{};mat.defines.VOLFOG=1;if(csm)csm.setupMaterial(mat);const c=csm?mat.onBeforeCompile:null
-  mat.onBeforeCompile=(s,r)=>{if(c)c(s,r);for(const k of['uSunDir','uSunCol','uFogH','uTime','uWet','uRain','uNight','uWind','uNoise','uLamp','uHP','uHD','uFogM','uFogN','uFogT'])s.uniforms[k]=U[k];hook&&hook(s)}
+  mat.onBeforeCompile=(s,r)=>{if(c)c(s,r);for(const k of['uSunDir','uSunCol','uFogH','uTime','uWet','uRain','uNight','uWind','uNoise','uLamp','uHP','uHD','uBz','uFogM','uFogN','uFogT'])s.uniforms[k]=U[k];hook&&hook(s)}
   const id=key||'m'+(keyN++);mat.customProgramCacheKey=()=>id;allMats.push(mat);return mat}
 const loader=new THREE.TextureLoader()
 export let ANISO=16
@@ -196,7 +198,7 @@ export function pbrVertexMaterial(phys,inst){ // cor+rugosidade+metal+mascara po
   return fin(m,s=>{s.uniforms.uLights=m.userData.uLights||(m.userData.uLights={value:new THREE.Vector4(0,0,0,0)});s.uniforms.uSpin=m.userData.uSpin||(m.userData.uSpin={value:0})
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aCol;attribute vec4 aP;varying vec3 vCol;varying vec4 vP;varying vec3 vPaint;varying vec3 vL;').replace('#include <color_vertex>','vPaint=vec3(1.);\n#ifdef USE_INSTANCING_COLOR\n vPaint=instanceColor.rgb;\n#endif\n').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvCol=aCol;vP=aP;vL=position;')
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCol;varying vec4 vP;varying vec3 vPaint;varying vec3 vL;uniform vec4 uLights;uniform float uWet;').replace('#include <color_fragment>','diffuseColor.rgb*=mix(vCol,vCol*vPaint,vP.z);').replace('#include <roughnessmap_fragment>','float roughnessFactor=vP.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vP.y;')
-      .replace('#include <emissivemap_fragment>',`{float e=vP.w;if(e>.5&&e<1.5)totalEmissiveRadiance+=vec3(1.,.93,.78)*(uLights.x*5.+.12);else if(e>1.5&&e<2.5)totalEmissiveRadiance+=vec3(1.,.010,.004)*(uLights.x*.8+uLights.y*2.3+.05);else if(e>2.5&&e<3.5)totalEmissiveRadiance+=vec3(1.,.42,.02)*uLights.z*4.;else if(e>3.5&&e<4.5)totalEmissiveRadiance+=vec3(1.,.42,.02)*uLights.w*4.;else if(e>4.5&&e<5.5)totalEmissiveRadiance+=vec3(1.,.9,.7)*uNight*2.2;}`)
+      .replace('#include <emissivemap_fragment>',`{float e=vP.w;if(e>.5&&e<1.5)totalEmissiveRadiance+=vec3(1.,.93,.78)*(uLights.x*5.+.12);else if(e>1.5&&e<2.5)totalEmissiveRadiance+=vec3(1.,.010,.004)*(uLights.x*.8+mod(uLights.y,10.)*2.3+.05);else if(e>2.5&&e<3.5)totalEmissiveRadiance+=vec3(1.,.42,.02)*uLights.z*4.;else if(e>3.5&&e<4.5)totalEmissiveRadiance+=vec3(1.,.42,.02)*uLights.w*4.;else if(e>4.5&&e<5.5)totalEmissiveRadiance+=vec3(1.,.9,.7)*uNight*2.2;else if(e>5.5){float f=fract(uFogT*1.45+(e>6.5?.5:0.));float k=step(9.5,uLights.y)*(step(f,.08)+step(.13,f)*step(f,.21)+step(.26,f)*step(f,.36));totalEmissiveRadiance+=vec3(.03,.17,1.)*(k*16.+.04);}}`)
     if(inst){s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aLi;varying vec4 vLi;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLi=aLi;');s.fragmentShader=s.fragmentShader.replace('uniform vec4 uLights;','varying vec4 vLi;').replace(/uLights/g,'vLi')}
     if(phys)s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.clearcoat*=vP.z;')},(phys?'cpaint':'cvert')+(inst?'i':''))}
 // folhagem: vento, mapa normal, oclusao da copa, luz que atravessa a folha (subsurface) e recorte que nao some ao longe
