@@ -1,0 +1,13 @@
+node_modules
+dist
+raw
+sons
+tools
+.venv
+.claude
+.DS_Store
+.env*
+car.html
+dbg*.html
+src/dbg.js
+src/dbg*.js
