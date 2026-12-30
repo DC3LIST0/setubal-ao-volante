@@ -124,7 +124,11 @@ export function facadeMaterial(){const m=new THREE.MeshStandardMaterial({roughne
       varying vec2 vU;flat varying vec4 vA,vB,vC,vD;varying vec3 vW;flat varying vec3 vN2;uniform sampler2D tP,tPN,tAz,uNoise;uniform float uWet;
       float gR,gM;vec3 gN,gE;float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
       bool bit(float lo,float hi,float j){float v=j<16.?lo:hi;float k=j<16.?j:j-16.;return mod(floor(v/exp2(k)),2.)>.5;}
-      float bx(vec2 p,vec2 c,vec2 h){vec2 d=abs(p-c)-h;return max(d.x,d.y);}`)
+      float bx(vec2 p,vec2 c,vec2 h){vec2 d=abs(p-c)-h;return max(d.x,d.y);}
+      // revestimentos: pastilha, tijolo a vista e placas de pedra. k = 1 ao perto, 0 quando o desenho ja nao se distingue
+      vec3 past(vec2 p,vec3 c,float s,float k){vec2 i=floor(p/s),f=abs(fract(p/s)-.5);float h=hs(i*.137+3.),j=smoothstep(.42,.47,max(f.x,f.y));return mix(c,c*(.74+.46*h)*mix(vec3(1.),vec3(1.06,1.,.90),fract(h*9.)),k)*(1.-.34*j*k);}
+      vec3 tijo(vec2 p,vec3 c,float k){float r=floor(p.y/.075);vec2 q=vec2(p.x/.235+mod(r,2.)*.5,p.y/.075);vec2 i=floor(q),f=abs(fract(q)-.5);float h=hs(i*.173+7.),j=max(smoothstep(.465,.485,f.x),smoothstep(.38,.44,f.y));return mix(mix(c*.94,c*(.70+.50*h),k),vec3(.62,.58,.52),j*k*.75);}
+      vec3 placa(vec2 p,vec3 c,vec2 s,float k,out float jn){vec2 i=floor(p/s),f=abs(fract(p/s)-.5)*s;float h=hs(i*.193+5.);jn=max(smoothstep(s.x*.5-.012,s.x*.5-.004,f.x),smoothstep(s.y*.5-.012,s.y*.5-.004,f.y))*k;return c*(.90+.18*h)*(1.-.5*jn);}`)
     .replace('#include <map_fragment>',`
       gM=0.;gE=vec3(0.);float st=mod(vB.x,8.),azk=floor(vB.x/8.+.001),sd=vB.y;float L=vA.x,nb=vA.y,fh=vA.z,lv=max(vA.w,1.);vec2 p=vU;vec2 fwv=fwidth(p);float fw=max(fwv.x,fwv.y);float y00=vA.w>.5?.35:0.;
       vec2 wuv=vec2(p.x+sd*37.,p.y);vec3 pt=texture2D(tP,wuv*.23).rgb;vec3 pn=texture2D(tPN,wuv*.23).rgb;vec3 wall=vD.rgb;wall*=mix(vec3(1.),pt*1.22,.62);gN=vec3(pn.xy*2.-1.,1.);gN.xy*=.95;gR=.88;{float rl=dot(pt,vec3(.33));wall*=.90+.20*smoothstep(.45,.95,rl);}
@@ -135,10 +139,39 @@ export function facadeMaterial(){const m=new THREE.MeshStandardMaterial({roughne
        vec2 cq=wuv+(nq.gb-.5)*1.6;float cr=abs(texture2D(uNoise,cq*.045+sd).b-.5);float fz2=1.-smoothstep(.01,.06,fw);wall*=1.-.42*(1.-smoothstep(.001,.0045,cr))*fz2*smoothstep(.5,.62,nq.r);
        wall*=1.-.34*smoothstep(1.1,.0,vC.y-p.y)*step(p.y,vC.y+.05);wall*=1.-.30*smoothstep(.55,.0,p.y);}
       if(azk>.5&&p.y>.75){float k=azk-1.;vec2 o=vec2(mod(k,2.),1.-floor(k/2.))*.5;vec2 q=p*vec2(1.78);vec2 dxq=dFdx(q)*.5,dyq=dFdy(q)*.5;vec3 a=textureGrad(tAz,o+fract(q)*.5,dxq,dyq).rgb;wall=a*(.86+.2*nq.r);gR=.2;gN=vec3(0,0,1);vec2 tq=abs(fract(q*4.)-.5);float gr=smoothstep(.5,.46,max(tq.x,tq.y));gR=mix(.8,.2,gr);}
+      // cada predio tem o seu acabamento: v1 desenho, v2 segunda cor, v3 res-do-chao
+      float v1=hs(vec2(sd*31.7+1.,sd*9.1+3.)),v2=hs(vec2(sd*57.+7.,sd*21.+5.)),v3=hs(vec2(sd*13.1+2.,sd*47.+9.));
+      if(azk<.5&&st<2.5&&p.y>0.){float lp=1.-smoothstep(.012,.05,fw),lt=1.-smoothstep(.02,.075,fw),jn=0.;vec3 suj=wall/max(vD.rgb,vec3(.05));
+        vec3 c2=v2<.18?vec3(.56,.27,.19):v2<.34?vec3(.74,.55,.32):v2<.50?vec3(.46,.49,.49):v2<.66?vec3(.88,.87,.83):v2<.77?vec3(.40,.31,.25):v2<.88?vec3(.50,.55,.48):vec3(.55,.60,.64);float bw=(L-.5)/max(nb,1.),cx=(p.x-.25)/bw,j=floor(cx),dx=abs(fract(cx)-.5)*bw,yy=mod(p.y-y00+.5,fh)-.5;bool cega=nb<.5,cima=p.y<vC.y-.35;float te=(1.-smoothstep(-fw,fw,p.y-(vC.y-.4)));
+        if(st>.5&&st<1.5){float m=floor(v1*8.);
+          if(m<.5){float e=min(p.x,L-p.x);wall=mix(wall,c2*suj,step(e,.75));}
+          else if(m<1.5){wall=past(p,vD.rgb,.055,lp)*mix(vec3(1.),suj,.75);gR=.42;}
+          else if(m<2.5){if(!cega&&dx<.98&&yy<1.0&&p.y>fh)wall=c2*suj;}
+          else if(m<3.5){if(!cega&&yy<.95&&p.y>fh*.9){wall=(v2<.34?tijo(p,vec3(.60,.30,.20),lt):c2)*suj;}}
+          else if(m<4.5){bool t=cega||dx>.98;if(t)wall=tijo(p,v3<.5?vec3(.62,.31,.21):vec3(.70,.50,.33),lt)*mix(vec3(1.),suj,.8);}
+          else if(m<5.5){if(cega?abs(p.x-L*.5)<L*.17:mod(j+floor(v3*3.),3.)<.5)wall=c2*suj;}
+          else if(m<6.5){wall=placa(p,vD.rgb,vec2(1.2,.6),lt,jn)*mix(vec3(1.),suj,.6);gR=.55;gN.xy*=.3;}
+          else{wall=past(p,mix(vD.rgb,c2,.55),.11,1.-smoothstep(.02,.09,fw))*mix(vec3(1.),suj,.7);gR=.38;if(!cega&&dx<.98)wall=vD.rgb*suj;}
+          // res-do-chao forrado a pedra ou pastilha escura
+          if(p.y<y00+fh-.12&&v3<.62){vec3 pc=v3<.2?vec3(.72,.67,.58):v3<.36?vec3(.40,.37,.35):v3<.5?vec3(.60,.50,.42):vec3(.50,.53,.52);wall=(v3<.36?placa(p,pc,vec2(.9,.45),lt,jn):past(p,pc,.075,lp))*(.72+.36*nq.r);gR=.45;gN.xy*=.4;}
+          // pingos por baixo dos peitoris e das lajes
+          wall*=1.-.20*smoothstep(.5,.85,texture2D(uNoise,vec2(p.x*.55+sd,p.y*.02)).g)*smoothstep(.95,.1,abs(yy-.5));
+        }else if(st<.5){
+          if(v1<.30&&lv>1.5){float yb=abs(mod(p.y-y00+fh*.5,fh)-fh*.5);wall=mix(wall,vec3(.80,.77,.71)*suj,step(yb,.09)*step(fh*.6,p.y));}
+          if(v1>.22&&v1<.60){float e=min(p.x,L-p.x);float qn=mod(floor(p.y/.32),2.)*.14+.26;wall=mix(wall,placa(vec2(e,p.y),vec3(.80,.77,.70),vec2(9.,.32),lt,jn)*(.8+.3*nq.b),step(e,qn)*step(3.,L));}
+          if(v1>.60&&v1<.78&&p.y<y00+fh)wall=mix(wall,c2*suj,.85);
+          if(v1>.86)wall=mix(wall,wall*vec3(.72,.70,.66),smoothstep(.42,.62,texture2D(uNoise,wuv*.05+sd*5.).r)); // por pintar ha muitos anos
+        }else{
+          if(v1<.24&&p.y<1.15)wall=placa(p+vec2(floor(p.y/.28)*.37,0.),vec3(.66,.58,.47),vec2(.62,.28),lt,jn)*(.7+.45*nq.r);
+          else if(v1<.40&&lv>1.5&&p.y>y00+fh)wall=c2*suj;
+          else if(v1<.52){float e=min(p.x,L-p.x);wall=mix(wall,c2*suj,step(e,.30));}
+          else if(v1<.62&&(cega||mod(j,2.)<.5))wall=tijo(p,vec3(.62,.34,.23),lt)*suj;
+        }
+        gN.xy*=1.-.5*jn;}
       if(st>2.5&&st<3.5){float rb=sin(p.x*6.2832/.28);gN=vec3(cos(p.x*6.2832/.28)*.55*(1.-smoothstep(.04,.14,fw)),0,1);wall=vD.rgb*(.86+.08*rb*(1.-smoothstep(.04,.14,fw)))*(1.-.25*strk);gR=.45;gM=.35;if(p.y<1.1){wall=vec3(.60,.59,.56)*pt*1.2;gR=.9;gM=0.;gN=vec3(0,0,1);}}
       vec3 stone=vec3(.80,.77,.71)*(.82+.3*nq.b);
       float so=(st<2.5||(st>5.5&&st<6.5)||(st>3.5&&st<4.5))?.62+floor(sd*3.)*.12:0.;
-      if(p.y<so&&st!=3.){vec3 sb=sd<.35?stone:sd<.55?vec3(.30,.42,.60):sd<.7?vec3(.78,.62,.30):sd<.85?wall*.62:vec3(.52,.51,.49);wall=sb*(.8+.3*nq.r);gR=.82;}
+      if(st>.5&&st<1.5&&azk<.5&&hs(vec2(sd*13.1+2.,sd*47.+9.))<.62)so=0.;if(p.y<so&&st!=3.){vec3 sb=sd<.35?stone:sd<.55?vec3(.30,.42,.60):sd<.7?vec3(.78,.62,.30):sd<.85?wall*.62:vec3(.52,.51,.49);wall=sb*(.8+.3*nq.r);gR=.82;}
       if(p.y<0.)wall=stone*.72*(.8+.4*nq.r);
       vec3 col=wall;float fl=floor((p.y-y00)/fh);
       if(st<6.5&&nb>.5&&p.y>vC.x+.2&&p.y>y00-.36&&fl<lv&&p.y<vC.y){
