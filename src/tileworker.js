@@ -64,15 +64,18 @@ function build(line,det){const D=JSON.parse(line),[tx,tz]=D.k0,ox=tx*T,oz=tz*T;c
     // estilo: 0 antigo 1 predio 2 moradia 3 pavilhao 4 publico 5 anexo 6 igreja
     const cd=Math.hypot(ox+rg[0][0][0]-150,oz+rg[0][0][1]-20);const st=k==='retail'?7:k==='hall'?3:k==='public'?4:k==='annex'?5:k==='church'||k==='mill'?6:b.l>=4?1:cd<950?0:b.l>=3?1:2
     let col=st===1?PALM[Math.floor(r()*PALM.length)]:st===3?[[.78,.79,.80],[.70,.73,.76],[.84,.82,.78],[.62,.68,.74]][Math.floor(r()*4)]:st===6?[.95,.94,.91]:st===7?(b.mall?[.62,.64,.66]:[[.88,.88,.86],[.80,.81,.82],[.90,.89,.85]][b.s%3]):PAL[Math.floor(Math.pow(r(),1.45)*PAL.length)];if(st===2&&r()<.6)col=PAL[11]
-    let az=0;if(st===0&&r()<.2)az=1+Math.floor(r()*4);if(b.lm==='camara'){col=[.95,.94,.90];az=0}if(b.lm==='mercado'){col=[.93,.80,.66]}if(b.lm==='touros')col=[.92,.90,.86]
+    if(b.q&&st<6&&st!==3)col=[b.q[0]/100,b.q[1]/100,b.q[2]/100]
+    let az=0;if(st===0&&r()<.2&&!(b.q&&b.q[3]))az=1+Math.floor(r()*4);if(b.lm==='camara'){col=[.95,.94,.90];az=0}if(b.lm==='mercado'){col=[.93,.80,.66]}if(b.lm==='touros')col=[.92,.90,.86]
     const fh=st===3||st===6||st===7?hh:(hh-(b.l>0?.7:0))/lv;let wi=0;const parapet=b.r==='flat'?.5:0;const balT=st===1?(r()<.55?1:r()<.5?2:0):st===0&&b.l>1?(r()<.6?3:0):st===2&&b.l>1?(r()<.4?2:0):0,trim=st===1&&r()<.4?[col[0]*.72,col[1]*.66,col[2]*.58]:[.93,.92,.9],marq=r()
     const bwT=st===0?2.35+sd*.5:st===1?2.9+sd*.7:st===4?3.2:st===2?3.3+sd:3.2;let front=-1,fl=0
+    // arco: o edificio passa por cima da rua, com teto a 3,7 m do ponto mais alto do chao
+    const vao=b.v?Math.min(top-.5,Math.max(...rg[0].map(p=>HH(...p)))+3.7):0;if(b.v){const P=rg.flat(),g=[col[0]*.8,col[1]*.8,col[2]*.8,.9];for(let i=0;i<b.i.length;i+=3){const A=P[b.i[i]],B=P[b.i[i+1]],C=P[b.i[i+2]],up=(B[0]-A[0])*(C[1]-A[1])-(C[0]-A[0])*(B[1]-A[1])<0,Q=p=>[p[0],vao,p[1]];up?Dt.tri(Q(A),Q(C),Q(B),[0,-1,0],g):Dt.tri(Q(A),Q(B),Q(C),[0,-1,0],g)}}
     for(let ri=0;ri<rg.length;ri++){const q=rg[ri];for(let i=0;i<q.length;i++){const a=q[i],c=q[(i+1)%q.length],pw=b.w[wi++]/5;const L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<.05)continue;const n=[(c[1]-a[1])/L,-(c[0]-a[0])/L],dx=(c[0]-a[0])/L,dz=(c[1]-a[1])/L;
         // os aneis exteriores estao orientados com n para fora (z para sul)
-        segs.push(ox+a[0],oz+a[1],ox+c[0],oz+c[1],0)
-        const ya=HH(...a)-.4,yb=HH(...c)-.4;const nb=L<2?0:Math.min(20,Math.max(1,Math.floor((L-.5)/bwT)));let mask=0,door=-1
+        if(!b.v)segs.push(ox+a[0],oz+a[1],ox+c[0],oz+c[1],0)
+        const ya=b.v?vao:HH(...a)-.4,yb=b.v?vao:HH(...c)-.4;const nb=L<2?0:Math.min(20,Math.max(1,Math.floor((L-.5)/bwT)));let mask=0,door=-1
         const mx=(a[0]+c[0])/2+n[0]*2.2,mz=(a[1]+c[1])/2+n[1]*2.2;const s=mx<0||mz<0||mx>=T||mz>=T?255:S[Math.floor(mz*2)*512+Math.floor(mx*2)];const street=s===7||s===5||s===6||(st===7&&(s===14||s===0))
-        if(nb&&pw<2.5){if(street||L>7)door=Math.floor(r()*nb)
+        if(nb&&pw<2.5&&!b.v){if(street||L>7)door=Math.floor(r()*nb)
           if(balT&&st!==7&&(street||st===1)&&nb>1){if(balT===3){for(let j=0;j<nb;j++)if(r()<.75)mask|=1<<j}else if(st===1){const o=r()<.5?0:1;for(let j=0;j<nb;j++)if((j+o)%3===0)mask|=1<<j}else mask|=1<<Math.floor(r()*nb)}}
         const w=[L,nb,fh,b.l, st+az*8,sd,st===7?Math.round(b.bc[0]*31)*1024+Math.round(b.bc[1]*31)*32+Math.round(b.bc[2]*31):mask&65535,door, st===7?Math.max(ya,yb)+.4-base:pw,hh,st===7?(b.mall?1:0):(mask>>>16),marq<.45&&st===1?1:0, ...col, street?1:0]
         // vertices horizontais vistos de fora: b->a para face anti-horaria
