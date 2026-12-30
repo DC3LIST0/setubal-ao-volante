@@ -25,6 +25,11 @@ function build(line,det){const D=JSON.parse(line),[tx,tz]=D.k0,ox=tx*T,oz=tz*T;c
   const out=(P,yo,li)=>{const o=G.v,n=P.length/2;for(let k=0;k<P.length;k+=2){const x=P[k],z=P[k+1];G.p.push(x,HH(x,z)+yo,z);G.n.push(...gn(ox+x,oz+z));G.e.push(li)}
     let ar=0;for(let k=0;k<n;k++){const m=(k+1)%n;ar+=P[k*2]*P[m*2+1]-P[m*2]*P[k*2+1]}const up=ar<0
     for(let k=1;k<n-1;k++)up?G.i.push(o,o+k,o+k+1):G.i.push(o,o+k+1,o+k)}
+  // Largo José Afonso: o recinto fica abaixo da rua, por isso o terreno abre-se ali; os pilares do portico sao parede
+  const JA=tx===-2&&(tz===0||tz===1),BJ=JA?[[[-434.6,243.7],[-404.9,243.7],[-410.4,263],[-426.6,263]],[[-445.95,199.6],[-392.55,199.2],[-404.95,243.9],[-427.6,243.9]],[[-393.55,185.6],[-388.75,185.95],[-392.4,199.3],[-395.6,199.3]]].map(h=>h.map(p=>[p[0]-ox,p[1]-oz])):[]
+  const dentroJ=(x,z)=>JA&&BJ.some(h=>h.every((a,k)=>{const b=h[(k+1)%h.length];return(b[0]-a[0])*(z-a[1])-(b[1]-a[1])*(x-a[0])>=0}))
+  const abre=P=>{let L=[P];for(const h of BJ){const o=[];for(let Q of L){for(let k=0;k<h.length&&Q.length>=6;k++){const a=h[k],b=h[(k+1)%h.length],nx=b[1]-a[1],nz=-(b[0]-a[0]),c=nx*a[0]+nz*a[1];const f=clip(Q,-nx,-nz,-c);if(f.length>=6)o.push(f);Q=clip(Q,nx,nz,c)}}L=o}return L}
+  if(JA&&!tz)for(const p of [[[-438.4,217],[-433.4,217],[-433.35,229.5],[-433.8,229.5]],[[-402.8,217],[-397.8,217],[-401.3,229.5],[-401.75,229.5]]])for(let k=0;k<4;k++)segs.push(p[k][0],p[k][1],p[(k+1)%4][0],p[(k+1)%4][1],0)
   const emit=(P,l,i,j,yo,li)=>{if(P.length<6)return;if(F[l][j*(1<<l)+i]||l===minL){if(l===6&&!F[6][j*64+i]){out2(clip(P,1,-1,i*C-j*C),yo,li);out2(clip(P,-1,1,-(i*C-j*C)),yo,li)}else out(P,yo,li);return}
     const s=T>>(l+1),mx=(i*2+1)*s,mz=(j*2+1)*s;const A=clip(P,1,0,mx),B=clip(P,-1,0,-mx);if(A.length>=6){emit(clip(A,0,1,mz),l+1,i*2,j*2,yo,li);emit(clip(A,0,-1,-mz),l+1,i*2,j*2+1,yo,li)}if(B.length>=6){emit(clip(B,0,1,mz),l+1,i*2+1,j*2,yo,li);emit(clip(B,0,-1,-mz),l+1,i*2+1,j*2+1,yo,li)}}
   const out2=(P,yo,li)=>{if(P.length>=6)out(P,yo,li)}
@@ -33,7 +38,7 @@ function build(line,det){const D=JSON.parse(line),[tx,tz]=D.k0,ox=tx*T,oz=tz*T;c
       const mnx=Math.min(x1,x2,x3),mxx=Math.max(x1,x2,x3),mnz=Math.min(z1,z2,z3),mxz=Math.max(z1,z2,z3)
       if(det&&li!==16){ // mapa de superficies 0.5 m
         const ar=(x2-x1)*(z3-z1)-(x3-x1)*(z2-z1);if(Math.abs(ar)>1e-6)for(let j=Math.max(0,Math.ceil(mnz*2-.5));j<=Math.min(511,mxz*2-.5);j++){const pz=(j+.5)/2;for(let i=Math.max(0,Math.ceil(mnx*2-.5));i<=Math.min(511,mxx*2-.5);i++){const px=(i+.5)/2;const u=((px-x1)*(z3-z1)-(x3-x1)*(pz-z1))/ar,v=((x2-x1)*(pz-z1)-(px-x1)*(z2-z1))/ar;if(u>=-1e-4&&v>=-1e-4&&u+v<=1.0001)S[j*512+i]=li}}}
-      emit([x1,z1,x2,z2,x3,z3],0,0,0,yo,li)}
+      if(JA&&mxx>58&&mnx<124&&oz+mxz>185&&oz+mnz<264){for(const Q of abre([x1,z1,x2,z2,x3,z3]))emit(Q,0,0,0,yo,li)}else emit([x1,z1,x2,z2,x3,z3],0,0,0,yo,li)}
     if(li===16){ // muralha do cais: arestas de fronteira
       const m=new Map();for(let t=0;t<I.length;t+=3)for(const [a,b] of [[I[t],I[t+1]],[I[t+1],I[t+2]],[I[t+2],I[t]]]){const k=a<b?a+'_'+b:b+'_'+a;m.set(k,m.has(k)?null:[a,b,I[t],I[t+1],I[t+2]])}
       for(const e of m.values()){if(!e)continue;const x1=V[e[0]*2]/100,z1=V[e[0]*2+1]/100,x2=V[e[1]*2]/100,z2=V[e[1]*2+1]/100
@@ -44,7 +49,7 @@ function build(line,det){const D=JSON.parse(line),[tx,tz]=D.k0,ox=tx*T,oz=tz*T;c
           const A=[a[0],ya,a[2]],B=[b[0],yb,b[2]],E=[b[0],-3,b[2]],F=[a[0],-3,a[2]];f>0?G.quad(F,E,B,A,[nx,0,nz],[17]):G.quad(E,F,A,B,[nx,0,nz],[17])}}}}
   // lancis
   const K=new Buf(),stone=[.70,.68,.64,.8]
-  if(det)for(const c of D.c)for(let k=0;k+3<c.length;k+=2){let x1=c[k]/100,z1=c[k+1]/100,x2=c[k+2]/100,z2=c[k+3]/100;const L=Math.hypot(x2-x1,z2-z1);if(L<.05)continue;const dx=(x2-x1)/L,dz=(z2-z1)/L
+  if(det)for(const c of D.c)for(let k=0;k+3<c.length;k+=2){let x1=c[k]/100,z1=c[k+1]/100,x2=c[k+2]/100,z2=c[k+3]/100;const L=Math.hypot(x2-x1,z2-z1);if(L<.05||dentroJ((x1+x2)/2,(z1+z2)/2))continue;const dx=(x2-x1)/L,dz=(z2-z1)/L
     // descobrir o lado do passeio
     let sx=-dz,sz=dx;const mx=(x1+x2)/2,mz=(z1+z2)/2,q=(x,z)=>{const i=Math.floor(x*2),j=Math.floor(z*2);return i<0||j<0||i>511||j>511?-1:S[j*512+i]};if(q(mx+sx*.6,mz+sz*.6)!==7&&q(mx-sx*.6,mz-sz*.6)===7){sx=-sx;sz=-sz}
     const n=Math.max(1,Math.ceil(L/4));for(let s=0;s<n;s++){const ax=x1+dx*L*s/n,az=z1+dz*L*s/n,bx=x1+dx*L*(s+1)/n,bz=z1+dz*L*(s+1)/n,ya=HH(ax,az),yb=HH(bx,bz);const o=.16
@@ -56,7 +61,7 @@ function build(line,det){const D=JSON.parse(line),[tx,tz]=D.k0,ox=tx*T,oz=tz*T;c
   // edificios
   const Wl=new Buf(),R=new Buf(),Dt=new Buf(),Rl=new Buf()
   const wall=(a,b,ya,yb,top,n,L,w,base)=>{Wl.p.push(a[0],ya,a[1],b[0],yb,b[1],b[0],top,b[1],a[0],top,a[1]);const o=Wl.v-4;for(let k=0;k<4;k++)Wl.n.push(n[0],0,n[1]);for(const [u,v] of [[0,ya-base],[L,yb-base],[L,top-base],[0,top-base]])Wl.e.push(u,v,...w);Wl.i.push(o,o+1,o+2,o,o+2,o+3)}
-  for(const b of D.b){const r=rnd(b.s*7919+b.a),sd=b.s/65536;const rg=b.p.map(q=>{const o=[];for(let k=0;k<q.length;k+=2)o.push([q[k]/100,q[k+1]/100]);return o})
+  for(const b of D.b){if(b.s===43889&&b.a===2838)continue;if(b.s===13292&&b.a===993){b.r='flat';b.R=null;b.h=520;b.l=1;b.q=[90,89,86,1]}const r=rnd(b.s*7919+b.a),sd=b.s/65536;const rg=b.p.map(q=>{const o=[];for(let k=0;k<q.length;k+=2)o.push([q[k]/100,q[k+1]/100]);return o})
     let mn=1e9,av=0;for(const p of rg[0]){const h=HH(...p);mn=Math.min(mn,h);av+=h}av/=rg[0].length;let hh=b.h/100;const base=b.k==='retail'?mn:Math.max(mn,av-.6);if(b.k==='retail')hh+=av-mn;const top=base+hh;const k=b.k,lv=Math.max(1,b.l)
     if(k==='canopy'&&b.a>120&&Math.hypot(ox+rg[0][0][0],oz+rg[0][0][1])<160)continue
     if(k==='canopy'){const g=[.86,.86,.86,.4],x0=Math.min(...rg[0].map(p=>p[0])),z0=Math.min(...rg[0].map(p=>p[1]));for(let i=0;i<b.i.length;i+=3){const v=i=>rg.flat()[i];const a=v(b.i[i]),c=v(b.i[i+1]),d=v(b.i[i+2]);const up=(c[0]-a[0])*(d[1]-a[1])-(d[0]-a[0])*(c[1]-a[1])<0;for(const [y,s] of [[top,1],[top-.45,-1]]){const n=[0,s,0],P=q=>[q[0],y,q[1]];(up===(s>0))?Dt.tri(P(a),P(c),P(d),n,g):Dt.tri(P(a),P(d),P(c),n,g)}}

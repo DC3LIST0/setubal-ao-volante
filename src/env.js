@@ -58,7 +58,7 @@ export class Env{constructor(R,scene,csm,q){this.R=R;this.nv=new Nuvens(R,q);thi
     const f=this.scene.fog;f.color.setRGB(hc[0]*.93,hc[1]*.95,hc[2]);const N=this.neb,manha=Math.max(0,1-Math.abs(this.hour-7.4)/2),tarde=Math.max(0,1-Math.abs(this.hour-19.6)/2);f.density=.00020+.00018*c+.0012*this.rain+.0016*N;U.uFogH.value=.011+.012*this.rain+.012*manha+.010*N;
     // x densidade junto ao chao, y quanto o ruido a rasga, z altura da camada, w brilho
     U.uFogM.value.set(.00035+.0018*manha+.0012*tarde+.0016*this.rain+.0105*N,.85-.25*N,.085-.050*N,N);this.u.neb.value=Math.min(1,.14+.14*manha+.12*tarde+.5*this.rain+.95*N)
-    this.scene.environmentIntensity=.62*(1+night*.9)
+    this.scene.environmentIntensity=.62*(1+night*1.55)
     if(force||Math.abs(el-this.lastEnv)>1.2||Math.abs(c-(this.lc||0))>.08){this.lastEnv=el;this.lc=c;this.eg.material.color.setRGB(hc[0]*.42+.02,hc[1]*.40+.02,hc[2]*.36+.02);const o=this.rt;const zl=zc[0]*.25+zc[1]*.6+zc[2]*.15;this.u.zen.value.set(...mixA(zc,[zl*1.05,zl*1.08,zl*1.18],.62));this.u.uE.value=1;this.rt=this.pm.fromScene(this.es,.01,1,1500);this.u.uE.value=0;this.u.zen.value.set(...zc);this.scene.environment=this.rt.texture;if(o)o.dispose()}
     this.dome.position.copy(cam.position)}}
 // ---------- agua com ondas, Fresnel, reflexo planar, espuma, causticas
